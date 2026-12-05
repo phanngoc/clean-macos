@@ -49,3 +49,7 @@ temp/
 
 # Claude Code
 .claude/settings.local.json
+
+# cleanmind (Go CLI) binaries
+cleanmind/cleanmind
+cleanmind/cleanmind.exe
