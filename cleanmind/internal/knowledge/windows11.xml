@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Built-in knowledge for Windows 11: where rebuildable data piles up and what deleting it costs.
+
+  rule      one place to clean. id is stable (it keys history and lessons).
+            risk: safe (rebuilt on demand) | review (slow or annoying to get back) | danger (user data)
+            minAgeHours: only entries untouched for this long are measured and deleted
+            admin: full effect needs an elevated terminal
+  path      a directory whose CONTENTS are deleted (the directory stays). %VAR% is expanded,
+            * matches one path segment. env="NAME": use that variable when set, else the text.
+            mode="files": the pattern matches files, which are deleted themselves.
+  artifact  build output of a project; only offered when the project has been idle.
+            markers: one of these files must sit next to the directory.
+
+  Add your own with `cleanmind load my-rules.xml` (same format).
+-->
+<knowledge version="1" platform="windows">
+  <rules>
+    <!-- Windows -->
+    <rule id="cache:TempFiles" label="Temp files" risk="safe" minAgeHours="24">
+      <note>only entries untouched for a day; running programs keep theirs</note>
+      <path>%TEMP%</path>
+    </rule>
+    <rule id="cache:SystemCaches" label="Windows temp" risk="safe" minAgeHours="24" admin="true">
+      <note>only entries untouched for a day</note>
+      <path>%SystemRoot%\Temp</path>
+    </rule>
+    <rule id="cache:WindowsUpdate" label="Windows Update downloads" risk="safe" admin="true">
+      <note>already installed updates; downloaded again if needed</note>
+      <path>%SystemRoot%\SoftwareDistribution\Download</path>
+    </rule>
+    <rule id="cache:DeliveryOptimization" label="Delivery Optimization cache" risk="safe" admin="true">
+      <note>update files shared with other PCs; downloaded again if needed</note>
+      <path>%SystemRoot%\ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache</path>
+    </rule>
+    <rule id="cache:ThumbnailCache" label="Thumbnail cache" risk="safe">
+      <note>Explorer rebuilds thumbnails and icons as you browse</note>
+      <path mode="files">%LOCALAPPDATA%\Microsoft\Windows\Explorer\thumbcache_*.db</path>
+      <path mode="files">%LOCALAPPDATA%\Microsoft\Windows\Explorer\iconcache_*.db</path>
+    </rule>
+    <rule id="cache:ErrorReports" label="Error reports" risk="safe">
+      <note>queued and archived Windows Error Reporting data</note>
+      <path>%LOCALAPPDATA%\Microsoft\Windows\WER\ReportArchive</path>
+      <path>%LOCALAPPDATA%\Microsoft\Windows\WER\ReportQueue</path>
+      <path>%ProgramData%\Microsoft\Windows\WER\ReportArchive</path>
+      <path>%ProgramData%\Microsoft\Windows\WER\ReportQueue</path>
+    </rule>
+    <rule id="cache:CrashDumps" label="Crash dumps" risk="safe">
+      <note>memory dumps of crashed programs; only useful for debugging that crash</note>
+      <path>%LOCALAPPDATA%\CrashDumps</path>
+      <path>%SystemRoot%\Minidump</path>
+    </rule>
+    <rule id="cache:ShaderCache" label="GPU shader cache" risk="safe">
+      <note>recompiled on next launch (first start of a game may stutter)</note>
+      <path>%LOCALAPPDATA%\D3DSCache</path>
+      <path>%LOCALAPPDATA%\NVIDIA\DXCache</path>
+      <path>%LOCALAPPDATA%\NVIDIA\GLCache</path>
+      <path>%LOCALAPPDATA%\AMD\DxCache</path>
+      <path>%LOCALAPPDATA%\AMD\DxcCache</path>
+      <path>%USERPROFILE%\AppData\LocalLow\NVIDIA\PerDriverVersion\DXCache</path>
+    </rule>
+    <rule id="cache:RecycleBin" label="Recycle Bin" risk="review" action="recycle-bin">
+      <note>permanently deletes what is in the bin</note>
+    </rule>
+
+    <!-- Browsers and Electron apps: caches only, never profiles, history or settings -->
+    <rule id="cache:Chrome" label="Chrome cache" risk="safe">
+      <note>pages load from the network once; logins and history are untouched</note>
+      <path>%LOCALAPPDATA%\Google\Chrome\User Data\*\Cache</path>
+      <path>%LOCALAPPDATA%\Google\Chrome\User Data\*\Code Cache</path>
+      <path>%LOCALAPPDATA%\Google\Chrome\User Data\*\GPUCache</path>
+      <path>%LOCALAPPDATA%\Google\Chrome\User Data\*\Service Worker\CacheStorage</path>
+    </rule>
+    <rule id="cache:Edge" label="Edge cache" risk="safe">
+      <note>pages load from the network once; logins and history are untouched</note>
+      <path>%LOCALAPPDATA%\Microsoft\Edge\User Data\*\Cache</path>
+      <path>%LOCALAPPDATA%\Microsoft\Edge\User Data\*\Code Cache</path>
+      <path>%LOCALAPPDATA%\Microsoft\Edge\User Data\*\GPUCache</path>
+      <path>%LOCALAPPDATA%\Microsoft\Edge\User Data\*\Service Worker\CacheStorage</path>
+    </rule>
+    <rule id="cache:Firefox" label="Firefox cache" risk="safe">
+      <note>pages load from the network once; bookmarks and logins live elsewhere</note>
+      <path>%LOCALAPPDATA%\Mozilla\Firefox\Profiles\*\cache2</path>
+      <path>%LOCALAPPDATA%\Mozilla\Firefox\Profiles\*\startupCache</path>
+    </rule>
+    <rule id="cache:VSCode" label="VS Code cache" risk="safe">
+      <note>settings and extensions are untouched</note>
+      <path>%APPDATA%\Code\Cache</path>
+      <path>%APPDATA%\Code\CachedData</path>
+      <path>%APPDATA%\Code\Code Cache</path>
+      <path>%APPDATA%\Code\GPUCache</path>
+      <path>%APPDATA%\Code\CachedExtensionVSIXs</path>
+      <path>%APPDATA%\Code\logs</path>
+    </rule>
+    <rule id="cache:Cursor" label="Cursor cache" risk="safe">
+      <note>settings and extensions are untouched</note>
+      <path>%APPDATA%\Cursor\Cache</path>
+      <path>%APPDATA%\Cursor\CachedData</path>
+      <path>%APPDATA%\Cursor\Code Cache</path>
+      <path>%APPDATA%\Cursor\GPUCache</path>
+      <path>%APPDATA%\Cursor\CachedExtensionVSIXs</path>
+      <path>%APPDATA%\Cursor\logs</path>
+    </rule>
+    <rule id="cache:Slack" label="Slack cache" risk="safe">
+      <note>messages reload from the server</note>
+      <path>%APPDATA%\Slack\Cache</path>
+      <path>%APPDATA%\Slack\Code Cache</path>
+      <path>%APPDATA%\Slack\GPUCache</path>
+      <path>%APPDATA%\Slack\Service Worker\CacheStorage</path>
+    </rule>
+    <rule id="cache:Discord" label="Discord cache" risk="safe">
+      <note>media reloads from the server</note>
+      <path>%APPDATA%\discord\Cache</path>
+      <path>%APPDATA%\discord\Code Cache</path>
+      <path>%APPDATA%\discord\GPUCache</path>
+    </rule>
+
+    <!-- Developer tools -->
+    <rule id="cache:Npm" label="npm cache" risk="safe">
+      <note>packages are downloaded again on the next install</note>
+      <path>%LOCALAPPDATA%\npm-cache\_cacache</path>
+      <path>%LOCALAPPDATA%\npm-cache\_logs</path>
+      <path>%LOCALAPPDATA%\npm-cache\_npx</path>
+    </rule>
+    <rule id="cache:Yarn" label="Yarn cache" risk="safe">
+      <note>packages are downloaded again on the next install</note>
+      <path>%LOCALAPPDATA%\Yarn\Cache</path>
+    </rule>
+    <rule id="cache:Pnpm" label="pnpm store" risk="safe">
+      <note>packages are downloaded again on the next install</note>
+      <path>%LOCALAPPDATA%\pnpm\store</path>
+    </rule>
+    <rule id="cache:Bun" label="Bun install cache" risk="safe">
+      <note>packages are downloaded again on the next install</note>
+      <path>%USERPROFILE%\.bun\install\cache</path>
+    </rule>
+    <rule id="cache:Pip" label="pip cache" risk="safe">
+      <note>wheels are downloaded or built again</note>
+      <path>%LOCALAPPDATA%\pip\cache</path>
+    </rule>
+    <rule id="cache:Uv" label="uv cache" risk="safe">
+      <note>wheels are downloaded or built again</note>
+      <path env="UV_CACHE_DIR">%LOCALAPPDATA%\uv\cache</path>
+    </rule>
+    <rule id="cache:NuGet" label="NuGet packages" risk="safe">
+      <note>restored on the next build</note>
+      <path>%USERPROFILE%\.nuget\packages</path>
+      <path>%LOCALAPPDATA%\NuGet\v3-cache</path>
+      <path>%LOCALAPPDATA%\NuGet\plugins-cache</path>
+    </rule>
+    <rule id="cache:Gradle" label="Gradle caches" risk="safe">
+      <note>dependencies are downloaded again on the next build</note>
+      <path>%USERPROFILE%\.gradle\caches</path>
+    </rule>
+    <rule id="cache:Maven" label="Maven repository" risk="review">
+      <note>dependencies are downloaded again; locally installed artifacts are lost</note>
+      <path>%USERPROFILE%\.m2\repository</path>
+    </rule>
+    <rule id="cache:Cargo" label="Cargo registry cache" risk="safe">
+      <note>crates are downloaded again on the next build</note>
+      <path>%USERPROFILE%\.cargo\registry</path>
+    </rule>
+    <rule id="cache:GoBuild" label="Go build cache" risk="safe">
+      <note>the next build of each package is a full rebuild</note>
+      <path env="GOCACHE">%LOCALAPPDATA%\go-build</path>
+    </rule>
+    <rule id="cache:Playwright" label="Playwright browsers" risk="review">
+      <note>browsers must be installed again (npx playwright install)</note>
+      <path>%LOCALAPPDATA%\ms-playwright</path>
+    </rule>
+    <rule id="cache:CacheDir" label="~/.cache" risk="review">
+      <note>may hold downloaded models or tool runtimes (slow to re-download)</note>
+      <path>%USERPROFILE%\.cache</path>
+    </rule>
+  </rules>
+
+  <artifacts>
+    <artifact name="node_modules" markers="package.json" risk="safe"><note>reinstalled when you work on the project again</note></artifact>
+    <artifact name=".next" markers="package.json" risk="safe"><note>rebuilt on the next build</note></artifact>
+    <artifact name=".nuxt" markers="package.json" risk="safe"><note>rebuilt on the next build</note></artifact>
+    <artifact name=".turbo" markers="package.json" risk="safe"><note>rebuilt on the next build</note></artifact>
+    <artifact name=".parcel-cache" markers="package.json" risk="safe"><note>rebuilt on the next build</note></artifact>
+    <artifact name=".svelte-kit" markers="package.json" risk="safe"><note>rebuilt on the next build</note></artifact>
+    <artifact name="target" markers="Cargo.toml" risk="safe"><note>cargo rebuilds it</note></artifact>
+    <artifact name=".venv" markers="pyproject.toml,requirements.txt,setup.py" risk="review"><note>recreate the virtualenv before running the project</note></artifact>
+    <artifact name=".gradle" markers="build.gradle,build.gradle.kts,settings.gradle,settings.gradle.kts" risk="safe"><note>rebuilt on the next build</note></artifact>
+  </artifacts>
+</knowledge>
