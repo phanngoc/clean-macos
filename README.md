@@ -45,6 +45,18 @@ Chưa hỗ trợ trong bản Go: Docker, cache trong WSL, thư mục lớn lâu 
 
 Claude Code dùng CLI này qua skill `.claude/skills/disk-cleanup`.
 
+Dọn nhanh một lệnh (cache Windows, Docker trong WSL, ổ ảo WSL), từ PowerShell:
+
+```powershell
+.\.claude\skills\disk-cleanup\scripts\clean-all.cmd          # xem trước, không xóa gì
+.\.claude\skills\disk-cleanup\scripts\clean-all.cmd --yes    # dọn
+```
+
+Bài học từ các lần dọn trước: [`LESSONS.md`](.claude/skills/disk-cleanup/LESSONS.md).
+
+Trả chỗ trống trong WSL về ổ C: [`compact-wsl.sh`](.claude/skills/disk-cleanup/scripts/compact-wsl.sh)
+(Git Bash; từ PowerShell dùng `compact-wsl.cmd` cùng thư mục; `trim` không tắt WSL, `full --yes` tắt WSL rồi nén bằng diskpart).
+
 ## Phát triển
 
 ```bash
