@@ -21,6 +21,7 @@ something new; fix or delete one that turns out wrong. Habits and refill rates a
 |---|---|
 | Reclaimable WSL space was estimated at 90 GB from the file size; the real maximum was 33 GB | The vhdx is sparse: use the "reclaimable" line of `compact-wsl.sh`, never the file size |
 | `fstrim` reported 64.8 GiB trimmed, C: gained 0.3 GB | Report free space before and after, not what a tool says it trimmed |
+| A full compaction gave 11 GB (75 -> 86 GB free) of the 33 GB "at most", for about 10 minutes and every container stopped | Clean caches first; run `full` only when the reclaimable figure is large, and do not promise the maximum |
 | Plain `diskpart compact` was suggested for a sparse file | diskpart refuses sparse files; the script clears the flag first, which needs free space |
 | `bash script.sh` in PowerShell ran WSL's bash and lost the environment | Give the user the `.cmd` files for PowerShell |
 | WSL came back seconds after `wsl --shutdown` | A scheduled task with restart-on-failure ran `wsl.exe`. The script pauses such tasks and resumes them. Do not run anything in WSL yourself meanwhile, not even a preview |

@@ -169,7 +169,8 @@ bash $S full --yes    # shuts down WSL, compacts with diskpart, needs a UAC clic
   sparse vhdx occupies less than it shows.
 - Try `trim` first because it is harmless, but report its before/after numbers, not the "trimmed"
   figure: on 2026-12-28 it trimmed 64.8 GiB and Windows got back only 0.3 GB of a possible 33 GB.
-- `full --yes` has not been run end to end yet. Watch the first run, then update this line.
+- `full --yes` took about 10 minutes on 2026-12-28 and gave Windows 11 GB of a possible 33: "at most"
+  is a ceiling, do not promise it. While it runs the drive first loses space (75 -> 29 GB free).
 - `full` stops every container and every session working in WSL. Show the preview and get the
   user's explicit yes for it; approval to clean caches is not approval for this. Someone must be
   at the machine to accept the UAC prompt.
