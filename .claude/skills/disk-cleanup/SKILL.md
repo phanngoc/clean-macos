@@ -1,6 +1,6 @@
 ---
 name: disk-cleanup
-description: Free disk space on this Windows 11 machine with the repo's Go CLI `cleanmind`. It loads XML knowledge (where junk lives), scans caches and build output of idle projects, suggests what to delete (pre-ticked from what it learned about the user's past choices), cleans only the ids the user picks, notes every session in a history, and learns where to focus next time. Use for "ổ đầy", "dọn ổ C", "dọn máy", "giải phóng dung lượng", "dọn cache", "xóa node_modules cũ", "cái gì chiếm nhiều dung lượng", "lần trước đã xóa gì", "free up disk space", "clean caches", "what is eating my disk", or "what did we delete last time".
+description: Free disk space on this Windows 11 machine with the repo's Go CLI `cleanmind`. It loads XML knowledge (where junk lives), scans caches and build output of idle projects, suggests what to delete (pre-ticked from what it learned about the user's past choices), cleans only the ids the user picks, notes every session in a history, and learns where to focus next time. Use for "ổ đầy", "dọn ổ C", "dọn máy", "giải phóng dung lượng", "dọn cache", "xóa node_modules cũ", "cái gì chiếm nhiều dung lượng", "lần trước đã xóa gì", "free up disk space", "clean caches", "what is eating my disk", "nén WSL", "nén ổ ảo", "dọn docker", "compact vhdx", or "what did we delete last time".
 ---
 
 # disk-cleanup
@@ -16,6 +16,24 @@ in `~/.cache-cleaner/`:
 
 The loop is **scan → ask → clean → note → learn**. Your job is to show the suggestions, let the
 user decide, pass exactly their decision back, and tell them what was noted and learned.
+
+## Fast path: one command
+
+Read [LESSONS.md](LESSONS.md) first; it lists the mistakes already made here. Then use the scripts
+instead of working out commands again (Git Bash; the user in PowerShell uses the `.cmd` twins):
+
+```bash
+D=.claude/skills/disk-cleanup/scripts
+bash $D/clean-all.sh                    # preview: Windows caches, Docker in WSL, WSL disk file
+bash $D/clean-all.sh --yes              # clean the ticked caches, Docker build cache, old builds; trim
+bash $D/clean-all.sh --yes --volumes    # also unused anonymous volumes older than 24 h
+bash $D/clean-docker-wsl.sh             # the Docker part alone; same flags, --keep N, --hours H
+```
+
+- Show the preview, get a yes, then run `--yes` in the background: it can take over 10 minutes.
+- `--volumes` destroys data. Pass it only when the user agreed to the volumes themselves.
+- If the user wants a different selection of caches, use the steps below instead.
+- After a session, add what was new to LESSONS.md.
 
 ## 1. Get the binary
 
@@ -77,7 +95,8 @@ selected is recorded as **kept**, which is how habits are learned, so only run `
 the user has actually chosen. Use `--note` for the user's reason when they gave one ("ổ C đầy
 trước buổi demo"); it is stored in the session.
 
-Never use `cleanmind run --yes` on the user's behalf: it deletes the pre-ticked set unasked.
+`cleanmind run --yes` and `clean-all.sh --yes` delete the pre-ticked set without asking: run them only
+after the user saw the preview and agreed.
 
 ## 5. Report what was done, noted and learned
 
@@ -130,10 +149,43 @@ proposing a rule, and prefer `risk="review"` when unsure.
 `$CLI learn` re-derives all lessons from the history (they are reproducible; `knowledge.xml`
 can be rebuilt from `history/`).
 
+## WSL: give freed space back to Windows
+
+Deleting files or Docker data inside WSL does not by itself free the Windows drive: the distro's
+`ext4.vhdx` keeps the blocks. Use [scripts/compact-wsl.sh](scripts/compact-wsl.sh) (Git Bash, from
+the repo root) after cleaning in WSL, or when the user says "nén WSL", "nén ổ ảo", "compact vhdx":
+
+```bash
+S=.claude/skills/disk-cleanup/scripts/compact-wsl.sh
+bash $S               # status, read-only: space occupied, used inside, reclaimable
+bash $S trim          # fstrim; WSL and containers keep running, no admin
+bash $S full          # preview: lists containers and builds that would stop, exits 3
+bash $S full --yes    # shuts down WSL, compacts with diskpart, needs a UAC click
+```
+
+- When giving the user a command for PowerShell, use `compact-wsl.cmd` in the same folder with the
+  same arguments. Plain `bash` in PowerShell is WSL's bash, and the script refuses to run there.
+- Run `status` first and quote its "reclaimable, at most". Do not estimate from the file size: a
+  sparse vhdx occupies less than it shows.
+- Try `trim` first because it is harmless, but report its before/after numbers, not the "trimmed"
+  figure: on 2026-12-28 it trimmed 64.8 GiB and Windows got back only 0.3 GB of a possible 33 GB.
+- `full --yes` has not been run end to end yet. Watch the first run, then update this line.
+- `full` stops every container and every session working in WSL. Show the preview and get the
+  user's explicit yes for it; approval to clean caches is not approval for this. Someone must be
+  at the machine to accept the UAC prompt.
+- `full` turns sparse mode off (diskpart refuses sparse files), after which `trim` no longer
+  shrinks the file. It refuses to start if the drive lacks room for that step.
+
+## Docker inside WSL
+
+Use `scripts/clean-docker-wsl.sh`. It never touches named volumes, containers or images in use, and
+keeps the newest 3 dated builds. For anything else look first (`docker system df`, `docker ps -a`),
+delete explicit lists without `-f`, and ask separately about volumes: they hold data.
+
 ## Not covered yet
 
-Docker (images, build cache, volumes), WSL caches and large stale folders are not in the Go
-CLI. If those are what fills the disk, say so rather than implying the scan saw everything.
+Other WSL caches and large stale folders are not scanned. If those are what fills the disk, say
+so rather than implying the scan saw everything.
 
 The user can also run `cleanmind` themselves with no arguments: a numbered list, toggle by
 number, Enter to clean the ticked ones.
